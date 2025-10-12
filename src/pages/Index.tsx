@@ -1,12 +1,237 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Sparkles, Image, Video, Mic, Zap, Shield, Infinity } from "lucide-react";
+import { FeatureCard } from "@/components/FeatureCard";
+import { PricingCard } from "@/components/PricingCard";
 
 const Index = () => {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">Welcome to Your Blank App</h1>
-        <p className="text-xl text-muted-foreground">Start building your amazing project here!</p>
-      </div>
+    <div className="min-h-screen bg-gradient-hero">
+      {/* Navigation */}
+      <nav className="fixed top-0 w-full z-50 glass-card border-0 border-b border-white/10">
+        <div className="container mx-auto px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Sparkles className="w-8 h-8 text-primary animate-glow" />
+            <span className="text-2xl font-display font-bold gradient-text">PromptVerse</span>
+          </div>
+          <div className="flex items-center gap-4">
+            <Button variant="ghost" className="text-foreground hover:text-primary">
+              Features
+            </Button>
+            <Button variant="ghost" className="text-foreground hover:text-primary">
+              Pricing
+            </Button>
+            <Button className="bg-gradient-primary hover:scale-105 transition-transform glow-primary">
+              Get Started
+            </Button>
+          </div>
+        </div>
+      </nav>
+
+      {/* Hero Section */}
+      <section className="pt-32 pb-20 px-6">
+        <div className="container mx-auto text-center max-w-5xl">
+          <div className="inline-flex items-center gap-2 glass-card px-4 py-2 rounded-full mb-8 animate-slide-up">
+            <Zap className="w-4 h-4 text-accent" />
+            <span className="text-sm text-muted-foreground">AI-Powered Creative Studio</span>
+          </div>
+          
+          <h1 className="text-6xl md:text-7xl font-display font-bold mb-6 animate-slide-up leading-tight">
+            Create Anything from{" "}
+            <span className="gradient-text">Text</span>
+          </h1>
+          
+          <p className="text-xl text-muted-foreground mb-12 max-w-2xl mx-auto animate-fade-in">
+            Transform your ideas into stunning images, videos, and lifelike speech with the power of AI. 
+            Start with 3 free credits—no subscription required.
+          </p>
+
+          <div className="flex items-center justify-center gap-4 animate-slide-up">
+            <Button size="lg" className="bg-gradient-primary hover:scale-105 transition-transform glow-primary text-lg px-8">
+              Start Creating Free
+            </Button>
+            <Button size="lg" variant="outline" className="border-primary/50 hover:bg-primary/10">
+              View Pricing
+            </Button>
+          </div>
+
+          {/* Stats */}
+          <div className="grid grid-cols-3 gap-8 mt-20 max-w-3xl mx-auto">
+            <div className="glass-card p-6 rounded-2xl">
+              <div className="text-4xl font-display font-bold gradient-text mb-2">10K+</div>
+              <div className="text-muted-foreground">Creations Daily</div>
+            </div>
+            <div className="glass-card p-6 rounded-2xl">
+              <div className="text-4xl font-display font-bold gradient-text mb-2">99.9%</div>
+              <div className="text-muted-foreground">Uptime</div>
+            </div>
+            <div className="glass-card p-6 rounded-2xl">
+              <div className="text-4xl font-display font-bold gradient-text mb-2">5K+</div>
+              <div className="text-muted-foreground">Happy Users</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Features Section */}
+      <section className="py-20 px-6">
+        <div className="container mx-auto max-w-6xl">
+          <div className="text-center mb-16">
+            <h2 className="text-5xl font-display font-bold mb-4">
+              Powerful <span className="gradient-text">AI Features</span>
+            </h2>
+            <p className="text-xl text-muted-foreground">
+              Three creative tools, endless possibilities
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-8">
+            <FeatureCard
+              icon={<Image className="w-8 h-8" />}
+              title="Text to Image"
+              description="Generate stunning, high-quality images from your text prompts in seconds"
+              gradient="from-primary to-secondary"
+            />
+            <FeatureCard
+              icon={<Video className="w-8 h-8" />}
+              title="Text to Video"
+              description="Transform text into captivating videos with AI-powered animation"
+              gradient="from-secondary to-accent"
+            />
+            <FeatureCard
+              icon={<Mic className="w-8 h-8" />}
+              title="Text to Speech"
+              description="Convert text to natural, human-like speech with multiple voice options"
+              gradient="from-accent to-primary"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Benefits Section */}
+      <section className="py-20 px-6">
+        <div className="container mx-auto max-w-6xl">
+          <div className="grid md:grid-cols-3 gap-8">
+            <Card className="glass-card p-8 border-white/10">
+              <div className="w-16 h-16 rounded-full bg-gradient-primary flex items-center justify-center mb-6 glow-primary">
+                <Zap className="w-8 h-8 text-white" />
+              </div>
+              <h3 className="text-2xl font-display font-bold mb-4">Lightning Fast</h3>
+              <p className="text-muted-foreground">
+                Generate content in seconds with our optimized AI models
+              </p>
+            </Card>
+
+            <Card className="glass-card p-8 border-white/10">
+              <div className="w-16 h-16 rounded-full bg-gradient-accent flex items-center justify-center mb-6 glow-accent">
+                <Shield className="w-8 h-8 text-white" />
+              </div>
+              <h3 className="text-2xl font-display font-bold mb-4">Secure & Private</h3>
+              <p className="text-muted-foreground">
+                Your data is encrypted and never shared with third parties
+              </p>
+            </Card>
+
+            <Card className="glass-card p-8 border-white/10">
+              <div className="w-16 h-16 rounded-full bg-gradient-primary flex items-center justify-center mb-6 glow-secondary">
+                <Infinity className="w-8 h-8 text-white" />
+              </div>
+              <h3 className="text-2xl font-display font-bold mb-4">Unlimited Creativity</h3>
+              <p className="text-muted-foreground">
+                No limits on what you can create with your imagination
+              </p>
+            </Card>
+          </div>
+        </div>
+      </section>
+
+      {/* Pricing Section */}
+      <section className="py-20 px-6">
+        <div className="container mx-auto max-w-6xl">
+          <div className="text-center mb-16">
+            <h2 className="text-5xl font-display font-bold mb-4">
+              Simple <span className="gradient-text">Pricing</span>
+            </h2>
+            <p className="text-xl text-muted-foreground">
+              Start free, upgrade when you're ready
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+            <PricingCard
+              title="Image Generator"
+              price="₹29"
+              period="month"
+              features={[
+                "Unlimited image generations",
+                "High-resolution downloads",
+                "Priority processing",
+                "Commercial license",
+              ]}
+              gradient="from-primary to-secondary"
+            />
+            <PricingCard
+              title="Video Generator"
+              price="₹49"
+              period="month"
+              features={[
+                "Unlimited video generations",
+                "4K quality exports",
+                "Priority rendering",
+                "Commercial license",
+              ]}
+              gradient="from-secondary to-accent"
+              featured
+            />
+            <PricingCard
+              title="Speech Generator"
+              price="₹19"
+              period="month"
+              features={[
+                "Unlimited voice generations",
+                "Multiple voice options",
+                "High-quality audio",
+                "Commercial license",
+              ]}
+              gradient="from-accent to-primary"
+            />
+          </div>
+
+          <div className="text-center mt-12">
+            <p className="text-muted-foreground mb-6">
+              All plans include 3 free credits to start. No credit card required.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* CTA Section */}
+      <section className="py-20 px-6">
+        <div className="container mx-auto max-w-4xl">
+          <Card className="glass-card p-12 border-white/10 text-center">
+            <h2 className="text-4xl font-display font-bold mb-6">
+              Ready to Create <span className="gradient-text">Something Amazing?</span>
+            </h2>
+            <p className="text-xl text-muted-foreground mb-8">
+              Join thousands of creators using PromptVerse to bring their ideas to life
+            </p>
+            <Button size="lg" className="bg-gradient-primary hover:scale-105 transition-transform glow-primary text-lg px-12">
+              Get Started Now
+            </Button>
+          </Card>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="border-t border-white/10 py-12 px-6">
+        <div className="container mx-auto text-center text-muted-foreground">
+          <div className="flex items-center justify-center gap-2 mb-4">
+            <Sparkles className="w-6 h-6 text-primary" />
+            <span className="text-xl font-display font-bold gradient-text">PromptVerse</span>
+          </div>
+          <p>© 2025 PromptVerse. All rights reserved.</p>
+        </div>
+      </footer>
     </div>
   );
 };

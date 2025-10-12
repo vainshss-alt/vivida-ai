@@ -43,7 +43,7 @@ const Index = () => {
           
           <p className="text-xl text-muted-foreground mb-12 max-w-2xl mx-auto animate-fade-in">
             Transform your ideas into stunning images, videos, and lifelike speech with the power of AI. 
-            Start with 3 free credits—no subscription required.
+            Get 3 free generations when you sign up—then subscribe to continue creating.
           </p>
 
           <div className="flex items-center justify-center gap-4 animate-slide-up">
@@ -199,7 +199,7 @@ const Index = () => {
 
           <div className="text-center mt-12">
             <p className="text-muted-foreground mb-6">
-              All plans include 3 free credits to start. No credit card required.
+              New users get 3 free generations. Subscribe to any plan for unlimited access.
             </p>
           </div>
         </div>

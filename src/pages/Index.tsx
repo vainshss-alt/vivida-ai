@@ -3,6 +3,7 @@ import { Card } from "@/components/ui/card";
 import { Sparkles, Image, Video, Mic, Zap, Shield, Infinity } from "lucide-react";
 import { FeatureCard } from "@/components/FeatureCard";
 import { PricingCard } from "@/components/PricingCard";
+import { Link } from "react-router-dom";
 
 const Index = () => {
   return (
@@ -47,10 +48,12 @@ const Index = () => {
           </p>
 
           <div className="flex items-center justify-center gap-4 animate-slide-up">
-            <Button size="lg" className="bg-gradient-primary hover:scale-105 transition-transform glow-primary text-lg px-8">
-              Start Creating Free
-            </Button>
-            <Button size="lg" variant="outline" className="border-primary/50 hover:bg-primary/10">
+            <Link to="/image-generator">
+              <Button size="lg" className="bg-gradient-primary hover:scale-105 transition-transform glow-primary text-lg px-8">
+                Start Creating Free
+              </Button>
+            </Link>
+            <Button size="lg" variant="outline" className="border-primary/50 hover:bg-primary/10" onClick={() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })}>
               View Pricing
             </Button>
           </div>
@@ -91,18 +94,21 @@ const Index = () => {
               title="Text to Image"
               description="Generate stunning, high-quality images from your text prompts in seconds"
               gradient="from-primary to-secondary"
+              link="/image-generator"
             />
             <FeatureCard
               icon={<Video className="w-8 h-8" />}
               title="Text to Video"
               description="Transform text into captivating videos with AI-powered animation"
               gradient="from-secondary to-accent"
+              link="/video-generator"
             />
             <FeatureCard
               icon={<Mic className="w-8 h-8" />}
               title="Text to Speech"
               description="Convert text to natural, human-like speech with multiple voice options"
               gradient="from-accent to-primary"
+              link="/text-to-speech"
             />
           </div>
         </div>
@@ -146,7 +152,7 @@ const Index = () => {
       </section>
 
       {/* Pricing Section */}
-      <section className="py-20 px-6">
+      <section id="pricing" className="py-20 px-6">
         <div className="container mx-auto max-w-6xl">
           <div className="text-center mb-16">
             <h2 className="text-5xl font-display font-bold mb-4">
@@ -169,6 +175,7 @@ const Index = () => {
                 "Commercial license",
               ]}
               gradient="from-primary to-secondary"
+              link="/image-generator"
             />
             <PricingCard
               title="Video Generator"
@@ -182,6 +189,7 @@ const Index = () => {
               ]}
               gradient="from-secondary to-accent"
               featured
+              link="/video-generator"
             />
             <PricingCard
               title="Speech Generator"
@@ -194,6 +202,7 @@ const Index = () => {
                 "Commercial license",
               ]}
               gradient="from-accent to-primary"
+              link="/text-to-speech"
             />
           </div>
 
@@ -215,9 +224,11 @@ const Index = () => {
             <p className="text-xl text-muted-foreground mb-8">
               Join thousands of creators using PromptVerse to bring their ideas to life
             </p>
-            <Button size="lg" className="bg-gradient-primary hover:scale-105 transition-transform glow-primary text-lg px-12">
-              Get Started Now
-            </Button>
+            <Link to="/image-generator">
+              <Button size="lg" className="bg-gradient-primary hover:scale-105 transition-transform glow-primary text-lg px-12">
+                Get Started Now
+              </Button>
+            </Link>
           </Card>
         </div>
       </section>

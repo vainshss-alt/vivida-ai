@@ -1,6 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Check } from "lucide-react";
+import { Link } from "react-router-dom";
 
 interface PricingCardProps {
   title: string;
@@ -9,6 +10,7 @@ interface PricingCardProps {
   features: string[];
   gradient: string;
   featured?: boolean;
+  link: string;
 }
 
 export const PricingCard = ({ 
@@ -17,7 +19,8 @@ export const PricingCard = ({
   period, 
   features, 
   gradient, 
-  featured 
+  featured,
+  link 
 }: PricingCardProps) => {
   return (
     <Card 
@@ -40,11 +43,13 @@ export const PricingCard = ({
         <span className="text-muted-foreground">/{period}</span>
       </div>
 
-      <Button 
-        className={`w-full mb-6 bg-gradient-to-br ${gradient} hover:scale-105 transition-transform`}
-      >
-        Subscribe Now
-      </Button>
+      <Link to={link} className="block">
+        <Button 
+          className={`w-full mb-6 bg-gradient-to-br ${gradient} hover:scale-105 transition-transform`}
+        >
+          Subscribe Now
+        </Button>
+      </Link>
 
       <div className="space-y-4">
         {features.map((feature, index) => (

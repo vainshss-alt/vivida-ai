@@ -1,18 +1,115 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { ArrowLeft, Video } from "lucide-react";
 import { Link } from "react-router-dom";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { supabase } from "@/integrations/supabase/client";
+
+const styles = [
+  { value: "3d", label: "3D" },
+  { value: "2d", label: "2D" },
+  { value: "realistic", label: "Realistic" },
+  { value: "cartoon", label: "Cartoon" },
+] as const;
+
+type Style = typeof styles[number]["value"];
+
+const isPremium = false; // TODO: hook with real subscription status
 
 const VideoGenerator = () => {
   const [prompt, setPrompt] = useState("");
+  const [style, setStyle] = useState<Style>("realistic");
   const [isGenerating, setIsGenerating] = useState(false);
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleGenerate = () => {
+  const durationSec = isPremium ? 20 : 10;
+
+  async function createVideoFromImage(imageSrc: string) {
+    return new Promise<string>(async (resolve, reject) => {
+      try {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = async () => {
+          const width = 768;
+          const height = 432; // 16:9
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) return reject(new Error("Canvas not supported"));
+
+          const stream = canvas.captureStream(30);
+          const recorder = new MediaRecorder(stream, { mimeType: "video/webm;codecs=vp9" });
+          const chunks: BlobPart[] = [];
+          recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+          recorder.onstop = () => {
+            const blob = new Blob(chunks, { type: "video/webm" });
+            resolve(URL.createObjectURL(blob));
+          };
+
+          recorder.start();
+
+          const totalFrames = durationSec * 30;
+          let frame = 0;
+
+          const draw = () => {
+            const progress = frame / totalFrames; // 0..1
+            const scale = 1 + progress * 0.05; // subtle zoom
+            const x = width / 2;
+            const y = height / 2;
+            const iw = img.width * scale;
+            const ih = img.height * scale;
+
+            ctx.clearRect(0, 0, width, height);
+            // cover strategy
+            const ratio = Math.max(width / iw, height / ih);
+            const dw = iw * ratio;
+            const dh = ih * ratio;
+            ctx.drawImage(img, x - dw / 2, y - dh / 2, dw, dh);
+
+            frame++;
+            if (frame <= totalFrames) {
+              requestAnimationFrame(draw);
+            } else {
+              setTimeout(() => recorder.stop(), 200);
+            }
+          };
+
+          draw();
+        };
+        img.onerror = () => reject(new Error("Failed to load generated frame"));
+        img.src = imageSrc;
+      } catch (e) {
+        reject(e);
+      }
+    });
+  }
+
+  const handleGenerate = async () => {
+    const clean = prompt.trim();
+    if (!clean) return;
     setIsGenerating(true);
-    // TODO: Implement video generation
-    setTimeout(() => setIsGenerating(false), 2000);
+    setError(null);
+    setVideoUrl(null);
+    try {
+      // Generate a styled key frame via backend image generator
+      const { data, error } = await supabase.functions.invoke("generate-image", {
+        body: { prompt: clean.slice(0, 400), style },
+      });
+      if (error) throw error;
+      const frameUrl = data?.image as string | undefined;
+      if (!frameUrl) throw new Error("No frame returned");
+
+      const url = await createVideoFromImage(frameUrl);
+      setVideoUrl(url);
+    } catch (e: any) {
+      setError(e?.message || "Failed to generate video");
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   return (
@@ -41,6 +138,10 @@ const VideoGenerator = () => {
             </div>
 
             <div className="space-y-6">
+              <div className="text-sm text-muted-foreground">
+                Length: <span className="font-medium text-foreground">{durationSec}s</span> {isPremium ? "(Premium)" : "(Free)"}
+              </div>
+
               <div>
                 <label className="block text-sm font-medium mb-2">Your Prompt</label>
                 <Textarea
@@ -49,6 +150,17 @@ const VideoGenerator = () => {
                   onChange={(e) => setPrompt(e.target.value)}
                   className="min-h-32 bg-background/50"
                 />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-2">Style</label>
+                <ToggleGroup type="single" value={style} onValueChange={(v) => v && setStyle(v as Style)}>
+                  {styles.map((s) => (
+                    <ToggleGroupItem key={s.value} value={s.value} aria-label={s.label}>
+                      {s.label}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
               </div>
 
               <Button
@@ -60,9 +172,37 @@ const VideoGenerator = () => {
                 {isGenerating ? "Generating..." : "Generate Video"}
               </Button>
 
+              {error && (
+                <div className="glass-card p-4 rounded-lg text-destructive text-sm">{error}</div>
+              )}
+
               {isGenerating && (
                 <div className="glass-card p-8 rounded-2xl text-center">
                   <div className="animate-pulse text-muted-foreground">Creating your video...</div>
+                </div>
+              )}
+
+              {videoUrl && (
+                <div className="glass-card p-6 rounded-2xl">
+                  <video
+                    className="w-full rounded-lg"
+                    src={videoUrl}
+                    controls
+                    playsInline
+                  />
+                  <div className="mt-4 flex justify-end">
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        const a = document.createElement("a");
+                        a.href = videoUrl;
+                        a.download = `promptverse-${style}-${durationSec}s.webm`;
+                        a.click();
+                      }}
+                    >
+                      Download
+                    </Button>
+                  </div>
                 </div>
               )}
             </div>

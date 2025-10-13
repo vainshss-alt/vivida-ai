@@ -4,15 +4,44 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { ArrowLeft, Image, Download } from "lucide-react";
 import { Link } from "react-router-dom";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { supabase } from "@/integrations/supabase/client";
+
+const styles = [
+  { value: "3d", label: "3D" },
+  { value: "2d", label: "2D" },
+  { value: "realistic", label: "Realistic" },
+  { value: "cartoon", label: "Cartoon" },
+] as const;
+
+type Style = typeof styles[number]["value"];
 
 const ImageGenerator = () => {
   const [prompt, setPrompt] = useState("");
+  const [style, setStyle] = useState<Style>("realistic");
   const [isGenerating, setIsGenerating] = useState(false);
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleGenerate = () => {
+  const handleGenerate = async () => {
+    const clean = prompt.trim();
+    if (!clean) return;
     setIsGenerating(true);
-    // TODO: Implement image generation
-    setTimeout(() => setIsGenerating(false), 2000);
+    setError(null);
+    setImageUrl(null);
+    try {
+      const { data, error } = await supabase.functions.invoke("generate-image", {
+        body: { prompt: clean.slice(0, 400), style },
+      });
+      if (error) throw error;
+      const url = data?.image as string | undefined;
+      if (!url) throw new Error("No image returned");
+      setImageUrl(url);
+    } catch (e: any) {
+      setError(e?.message || "Failed to generate image");
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   return (
@@ -51,6 +80,17 @@ const ImageGenerator = () => {
                 />
               </div>
 
+              <div>
+                <label className="block text-sm font-medium mb-2">Style</label>
+                <ToggleGroup type="single" value={style} onValueChange={(v) => v && setStyle(v as Style)}>
+                  {styles.map((s) => (
+                    <ToggleGroupItem key={s.value} value={s.value} aria-label={s.label}>
+                      {s.label}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
+              </div>
+
               <Button
                 onClick={handleGenerate}
                 disabled={!prompt || isGenerating}
@@ -60,9 +100,32 @@ const ImageGenerator = () => {
                 {isGenerating ? "Generating..." : "Generate Image"}
               </Button>
 
+              {error && (
+                <div className="glass-card p-4 rounded-lg text-destructive text-sm">{error}</div>
+              )}
+
               {isGenerating && (
                 <div className="glass-card p-8 rounded-2xl text-center">
                   <div className="animate-pulse text-muted-foreground">Creating your image...</div>
+                </div>
+              )}
+
+              {imageUrl && (
+                <div className="glass-card p-6 rounded-2xl">
+                  <img src={imageUrl} alt={`Generated ${style} image`} className="w-full rounded-lg" loading="lazy" />
+                  <div className="mt-4 flex justify-end">
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        const a = document.createElement("a");
+                        a.href = imageUrl;
+                        a.download = `promptverse-${style}.png`;
+                        a.click();
+                      }}
+                    >
+                      <Download /> Download
+                    </Button>
+                  </div>
                 </div>
               )}
             </div>

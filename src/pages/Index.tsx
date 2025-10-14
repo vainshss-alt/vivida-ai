@@ -11,9 +11,12 @@ const Index = () => {
       {/* Navigation */}
       <nav className="fixed top-0 w-full z-50 glass-card border-0 border-b border-white/10">
         <div className="container mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-8 h-8 text-primary animate-glow" />
-            <span className="text-2xl font-display font-bold gradient-text">PromptVerse</span>
+          <div className="flex flex-col items-center gap-1">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-8 h-8 text-primary animate-glow" />
+              <span className="text-2xl font-display font-bold gradient-text">PromptVerse</span>
+            </div>
+            <p className="text-xs text-muted-foreground">Made by Satyajitsinh Vaish</p>
           </div>
           <div className="flex items-center gap-4">
             <Button variant="ghost" className="text-foreground hover:text-primary">
@@ -106,7 +109,7 @@ const Index = () => {
             <FeatureCard
               icon={<Mic className="w-8 h-8" />}
               title="Text to Speech"
-              description="Convert text to natural, human-like speech with multiple voice options"
+              description="Coming Soon - Convert text to natural, human-like speech"
               gradient="from-accent to-primary"
               link="/text-to-speech"
             />
@@ -163,7 +166,7 @@ const Index = () => {
             </p>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+          <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
             <PricingCard
               title="Image Generator"
               price="₹29"
@@ -183,26 +186,13 @@ const Index = () => {
               period="month"
               features={[
                 "Unlimited video generations",
-                "4K quality exports",
+                "20 second videos",
                 "Priority rendering",
                 "Commercial license",
               ]}
               gradient="from-secondary to-accent"
               featured
               link="/video-generator"
-            />
-            <PricingCard
-              title="Speech Generator"
-              price="₹19"
-              period="month"
-              features={[
-                "Unlimited voice generations",
-                "Multiple voice options",
-                "High-quality audio",
-                "Commercial license",
-              ]}
-              gradient="from-accent to-primary"
-              link="/text-to-speech"
             />
           </div>
 

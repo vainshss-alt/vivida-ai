@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
-import { ArrowLeft, Video } from "lucide-react";
+import { ArrowLeft, Video, Coins } from "lucide-react";
 import { Link } from "react-router-dom";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { supabase } from "@/integrations/supabase/client";
+import { useCredits } from "@/hooks/useCredits";
+import { useSubscription } from "@/hooks/useSubscription";
 
 const styles = [
   { value: "3d", label: "3D" },
@@ -16,18 +18,18 @@ const styles = [
 
 type Style = typeof styles[number]["value"];
 
-const isPremium = false; // TODO: hook with real subscription status
-
 const VideoGenerator = () => {
   const [prompt, setPrompt] = useState("");
   const [style, setStyle] = useState<Style>("realistic");
   const [isGenerating, setIsGenerating] = useState(false);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { credits, deductCredit } = useCredits();
+  const { isPremium } = useSubscription('video');
 
   const durationSec = isPremium ? 20 : 10;
 
-  async function createVideoFromImage(imageSrc: string) {
+  async function createVideoFromImage(imageSrc: string, duration: number) {
     return new Promise<string>(async (resolve, reject) => {
       try {
         const img = new Image();
@@ -52,23 +54,27 @@ const VideoGenerator = () => {
 
           recorder.start();
 
-          const totalFrames = durationSec * 30;
+          const totalFrames = duration * 30;
           let frame = 0;
 
           const draw = () => {
             const progress = frame / totalFrames; // 0..1
-            const scale = 1 + progress * 0.05; // subtle zoom
+            // Enhanced motion with zoom and subtle pan
+            const scale = 1 + progress * 0.15;
+            const panX = Math.sin(progress * Math.PI) * 20;
+            const panY = Math.cos(progress * Math.PI * 0.5) * 10;
+            
             const x = width / 2;
             const y = height / 2;
             const iw = img.width * scale;
             const ih = img.height * scale;
 
             ctx.clearRect(0, 0, width, height);
-            // cover strategy
+            // cover strategy with motion
             const ratio = Math.max(width / iw, height / ih);
             const dw = iw * ratio;
             const dh = ih * ratio;
-            ctx.drawImage(img, x - dw / 2, y - dh / 2, dw, dh);
+            ctx.drawImage(img, x - dw / 2 + panX, y - dh / 2 + panY, dw, dh);
 
             frame++;
             if (frame <= totalFrames) {
@@ -91,9 +97,19 @@ const VideoGenerator = () => {
   const handleGenerate = async () => {
     const clean = prompt.trim();
     if (!clean) return;
+    
+    // Check if user has subscription or credits
+    if (!isPremium) {
+      const hasCredits = await deductCredit();
+      if (!hasCredits) {
+        return;
+      }
+    }
+    
     setIsGenerating(true);
     setError(null);
     setVideoUrl(null);
+    
     try {
       // Generate a styled key frame via backend image generator
       const { data, error } = await supabase.functions.invoke("generate-image", {
@@ -103,7 +119,7 @@ const VideoGenerator = () => {
       const frameUrl = data?.image as string | undefined;
       if (!frameUrl) throw new Error("No frame returned");
 
-      const url = await createVideoFromImage(frameUrl);
+      const url = await createVideoFromImage(frameUrl, durationSec);
       setVideoUrl(url);
     } catch (e: any) {
       setError(e?.message || "Failed to generate video");
@@ -121,11 +137,28 @@ const VideoGenerator = () => {
             <span>Back to Home</span>
           </Link>
           <h1 className="text-xl font-display font-bold gradient-text">Text to Video</h1>
+          <div className="flex items-center gap-2 px-4 py-2 glass-card rounded-full">
+            <Coins className="w-5 h-5 text-accent" />
+            <span className="font-medium">{isPremium ? '∞' : credits ?? '...'}</span>
+          </div>
         </div>
       </nav>
 
       <div className="pt-24 pb-12 px-6">
         <div className="container mx-auto max-w-4xl">
+          {!isPremium && (
+            <div className="mb-4 glass-card p-4 rounded-lg border border-primary/30">
+              <p className="text-center text-sm">
+                <span className="text-muted-foreground">You have </span>
+                <span className="font-bold text-accent">{credits ?? '...'} credits</span>
+                <span className="text-muted-foreground"> left. </span>
+                <Link to="/#pricing" className="text-primary hover:underline font-medium">
+                  Subscribe for 20s videos
+                </Link>
+              </p>
+            </div>
+          )}
+          
           <Card className="glass-card p-8 border-white/10">
             <div className="flex items-center gap-3 mb-6">
               <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-secondary to-accent flex items-center justify-center glow-accent">

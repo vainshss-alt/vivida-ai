@@ -2,10 +2,12 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
-import { ArrowLeft, Image, Download } from "lucide-react";
+import { ArrowLeft, Image, Download, Coins } from "lucide-react";
 import { Link } from "react-router-dom";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { supabase } from "@/integrations/supabase/client";
+import { useCredits } from "@/hooks/useCredits";
+import { useSubscription } from "@/hooks/useSubscription";
 
 const styles = [
   { value: "3d", label: "3D" },
@@ -22,13 +24,25 @@ const ImageGenerator = () => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { credits, deductCredit } = useCredits();
+  const { isPremium } = useSubscription('image');
 
   const handleGenerate = async () => {
     const clean = prompt.trim();
     if (!clean) return;
+    
+    // Check if user has subscription or credits
+    if (!isPremium) {
+      const hasCredits = await deductCredit();
+      if (!hasCredits) {
+        return;
+      }
+    }
+    
     setIsGenerating(true);
     setError(null);
     setImageUrl(null);
+    
     try {
       const { data, error } = await supabase.functions.invoke("generate-image", {
         body: { prompt: clean.slice(0, 400), style },
@@ -53,11 +67,28 @@ const ImageGenerator = () => {
             <span>Back to Home</span>
           </Link>
           <h1 className="text-xl font-display font-bold gradient-text">Text to Image</h1>
+          <div className="flex items-center gap-2 px-4 py-2 glass-card rounded-full">
+            <Coins className="w-5 h-5 text-accent" />
+            <span className="font-medium">{isPremium ? '∞' : credits ?? '...'}</span>
+          </div>
         </div>
       </nav>
 
       <div className="pt-24 pb-12 px-6">
         <div className="container mx-auto max-w-4xl">
+          {!isPremium && (
+            <div className="mb-4 glass-card p-4 rounded-lg border border-primary/30">
+              <p className="text-center text-sm">
+                <span className="text-muted-foreground">You have </span>
+                <span className="font-bold text-accent">{credits ?? '...'} credits</span>
+                <span className="text-muted-foreground"> left. </span>
+                <Link to="/#pricing" className="text-primary hover:underline font-medium">
+                  Subscribe for unlimited generations
+                </Link>
+              </p>
+            </div>
+          )}
+          
           <Card className="glass-card p-8 border-white/10">
             <div className="flex items-center gap-3 mb-6">
               <div className="w-12 h-12 rounded-2xl bg-gradient-primary flex items-center justify-center glow-primary">

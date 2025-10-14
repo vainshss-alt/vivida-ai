@@ -31,7 +31,7 @@ const ImageGenerator = () => {
     const clean = prompt.trim();
     if (!clean) return;
     
-    // Check if user has subscription or credits
+    // Check if user has subscription or credits (only if not premium)
     if (!isPremium) {
       const hasCredits = await deductCredit();
       if (!hasCredits) {
@@ -47,11 +47,15 @@ const ImageGenerator = () => {
       const { data, error } = await supabase.functions.invoke("generate-image", {
         body: { prompt: clean.slice(0, 400), style },
       });
-      if (error) throw error;
+      if (error) {
+        console.error('Image generation error:', error);
+        throw error;
+      }
       const url = data?.image as string | undefined;
       if (!url) throw new Error("No image returned");
       setImageUrl(url);
     } catch (e: any) {
+      console.error('Image generation failed:', e);
       setError(e?.message || "Failed to generate image");
     } finally {
       setIsGenerating(false);

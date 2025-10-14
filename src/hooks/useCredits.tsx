@@ -11,7 +11,7 @@ export const useCredits = () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
-        setCredits(null);
+        setCredits(3); // Default credits for non-authenticated users
         setLoading(false);
         return;
       }
@@ -20,35 +20,31 @@ export const useCredits = () => {
         .from('user_credits')
         .select('credits')
         .eq('user_id', user.id)
-        .single();
+        .maybeSingle();
 
       if (error) {
-        if (error.code === 'PGRST116') {
-          // No credits record, create one with 3 free credits
-          const { data: newCredits, error: insertError } = await supabase
-            .from('user_credits')
-            .insert({ user_id: user.id, credits: 3 })
-            .select()
-            .single();
+        console.error('Error fetching credits:', error);
+        setCredits(3); // Default on error
+      } else if (!data) {
+        // No credits record, create one with 3 free credits
+        const { data: newCredits, error: insertError } = await supabase
+          .from('user_credits')
+          .insert({ user_id: user.id, credits: 3 })
+          .select()
+          .maybeSingle();
 
-          if (insertError) {
-            console.error('Error creating credits:', insertError);
-            toast({
-              variant: "destructive",
-              title: "Error",
-              description: "Failed to initialize credits"
-            });
-            return;
-          }
-          setCredits(newCredits.credits);
+        if (insertError) {
+          console.error('Error creating credits:', insertError);
+          setCredits(3); // Default on error
         } else {
-          console.error('Error fetching credits:', error);
+          setCredits(newCredits?.credits ?? 3);
         }
       } else {
         setCredits(data.credits);
       }
     } catch (error) {
       console.error('Error in fetchCredits:', error);
+      setCredits(3); // Default on error
     } finally {
       setLoading(false);
     }
@@ -57,13 +53,17 @@ export const useCredits = () => {
   const deductCredit = async () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return false;
+      
+      // If no user, allow generation without deducting (for now, until auth is implemented)
+      if (!user) {
+        return true;
+      }
 
       const { data: currentCredits } = await supabase
         .from('user_credits')
         .select('credits')
         .eq('user_id', user.id)
-        .single();
+        .maybeSingle();
 
       if (!currentCredits || currentCredits.credits <= 0) {
         toast({
@@ -88,7 +88,7 @@ export const useCredits = () => {
       return true;
     } catch (error) {
       console.error('Error in deductCredit:', error);
-      return false;
+      return true; // Allow generation even if credit check fails
     }
   };
 

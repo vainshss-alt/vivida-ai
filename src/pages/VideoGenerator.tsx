@@ -98,7 +98,7 @@ const VideoGenerator = () => {
     const clean = prompt.trim();
     if (!clean) return;
     
-    // Check if user has subscription or credits
+    // Check if user has subscription or credits (only if not premium)
     if (!isPremium) {
       const hasCredits = await deductCredit();
       if (!hasCredits) {
@@ -111,17 +111,26 @@ const VideoGenerator = () => {
     setVideoUrl(null);
     
     try {
+      console.log('Starting video generation...');
       // Generate a styled key frame via backend image generator
       const { data, error } = await supabase.functions.invoke("generate-image", {
         body: { prompt: clean.slice(0, 400), style },
       });
-      if (error) throw error;
+      
+      if (error) {
+        console.error('Image generation error:', error);
+        throw error;
+      }
+      
       const frameUrl = data?.image as string | undefined;
       if (!frameUrl) throw new Error("No frame returned");
-
+      
+      console.log('Image generated, creating video...');
       const url = await createVideoFromImage(frameUrl, durationSec);
+      console.log('Video created successfully');
       setVideoUrl(url);
     } catch (e: any) {
+      console.error('Video generation failed:', e);
       setError(e?.message || "Failed to generate video");
     } finally {
       setIsGenerating(false);

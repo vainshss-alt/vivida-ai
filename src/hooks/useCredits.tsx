@@ -16,6 +16,17 @@ export const useCredits = () => {
         return;
       }
 
+      // Check if user has active subscription
+      const { data: subscriptionData } = await supabase
+        .from('subscriptions')
+        .select('status')
+        .eq('user_id', user.id)
+        .eq('status', 'active')
+        .maybeSingle();
+
+      const isPremiumUser = !!subscriptionData;
+      const initialCredits = isPremiumUser ? 60 : 3;
+
       const { data, error } = await supabase
         .from('user_credits')
         .select('credits')
@@ -24,27 +35,27 @@ export const useCredits = () => {
 
       if (error) {
         console.error('Error fetching credits:', error);
-        setCredits(3); // Default on error
+        setCredits(initialCredits);
       } else if (!data) {
-        // No credits record, create one with 3 free credits
+        // No credits record, create one with appropriate credits based on subscription
         const { data: newCredits, error: insertError } = await supabase
           .from('user_credits')
-          .insert({ user_id: user.id, credits: 3 })
+          .insert({ user_id: user.id, credits: initialCredits })
           .select()
           .maybeSingle();
 
         if (insertError) {
           console.error('Error creating credits:', insertError);
-          setCredits(3); // Default on error
+          setCredits(initialCredits);
         } else {
-          setCredits(newCredits?.credits ?? 3);
+          setCredits(newCredits?.credits ?? initialCredits);
         }
       } else {
         setCredits(data.credits);
       }
     } catch (error) {
       console.error('Error in fetchCredits:', error);
-      setCredits(3); // Default on error
+      setCredits(3);
     } finally {
       setLoading(false);
     }

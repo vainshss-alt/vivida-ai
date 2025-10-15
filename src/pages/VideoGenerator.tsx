@@ -59,22 +59,39 @@ const VideoGenerator = () => {
 
           const draw = () => {
             const progress = frame / totalFrames; // 0..1
-            // Enhanced motion with zoom and subtle pan
-            const scale = 1 + progress * 0.15;
-            const panX = Math.sin(progress * Math.PI) * 20;
-            const panY = Math.cos(progress * Math.PI * 0.5) * 10;
+            // Enhanced motion with multiple effects
+            const easeProgress = progress < 0.5 
+              ? 2 * progress * progress 
+              : 1 - Math.pow(-2 * progress + 2, 2) / 2; // ease-in-out
+            
+            // Dynamic zoom with variation
+            const scale = 1 + easeProgress * 0.2 + Math.sin(progress * Math.PI * 2) * 0.05;
+            
+            // Complex pan with multiple frequencies
+            const panX = Math.sin(progress * Math.PI * 2) * 25 + Math.cos(progress * Math.PI * 4) * 10;
+            const panY = Math.cos(progress * Math.PI) * 15 + Math.sin(progress * Math.PI * 3) * 8;
+            
+            // Rotation effect (subtle)
+            const rotation = Math.sin(progress * Math.PI) * 0.02;
             
             const x = width / 2;
             const y = height / 2;
-            const iw = img.width * scale;
-            const ih = img.height * scale;
 
             ctx.clearRect(0, 0, width, height);
-            // cover strategy with motion
-            const ratio = Math.max(width / iw, height / ih);
-            const dw = iw * ratio;
-            const dh = ih * ratio;
-            ctx.drawImage(img, x - dw / 2 + panX, y - dh / 2 + panY, dw, dh);
+            ctx.save();
+            
+            // Apply transformations
+            ctx.translate(x + panX, y + panY);
+            ctx.rotate(rotation);
+            ctx.scale(scale, scale);
+            
+            // Draw image centered
+            const ratio = Math.max(width / img.width, height / img.height);
+            const dw = img.width * ratio;
+            const dh = img.height * ratio;
+            ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+            
+            ctx.restore();
 
             frame++;
             if (frame <= totalFrames) {

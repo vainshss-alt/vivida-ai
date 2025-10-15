@@ -166,13 +166,14 @@ const Index = () => {
             </p>
           </div>
 
-          <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+          <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
             <PricingCard
               title="Image Generator"
               price="₹29"
               period="month"
               features={[
                 "Unlimited image generations",
+                "60 credits per month",
                 "High-resolution downloads",
                 "Priority processing",
                 "Commercial license",
@@ -181,17 +182,33 @@ const Index = () => {
               link="/image-generator"
             />
             <PricingCard
+              title="Image & Video Combo"
+              price="₹69"
+              period="month"
+              features={[
+                "Unlimited image generations",
+                "Unlimited video generations",
+                "60 credits per month",
+                "20 second videos",
+                "Priority processing",
+                "Commercial license",
+              ]}
+              gradient="from-primary to-accent"
+              featured
+              link="/image-generator"
+            />
+            <PricingCard
               title="Video Generator"
               price="₹49"
               period="month"
               features={[
                 "Unlimited video generations",
+                "60 credits per month",
                 "20 second videos",
                 "Priority rendering",
                 "Commercial license",
               ]}
               gradient="from-secondary to-accent"
-              featured
               link="/video-generator"
             />
           </div>

@@ -22,7 +22,7 @@ const ImageGenerator = () => {
   const [prompt, setPrompt] = useState("");
   const [style, setStyle] = useState<Style>("realistic");
   const [isGenerating, setIsGenerating] = useState(false);
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const { credits, deductCredit } = useCredits();
   const { isPremium } = useSubscription('image');
@@ -41,22 +41,40 @@ const ImageGenerator = () => {
     
     setIsGenerating(true);
     setError(null);
-    setImageUrl(null);
+    setImageUrls([]);
     
     try {
-      const { data, error } = await supabase.functions.invoke("generate-image", {
-        body: { prompt: clean.slice(0, 400), style },
-      });
-      if (error) {
-        console.error('Image generation error:', error);
-        throw error;
+      // Generate 4 different variations of the image
+      const variations = [
+        `${clean}, high quality, detailed`,
+        `${clean}, artistic style, vibrant colors`,
+        `${clean}, professional photography, 4k`,
+        `${clean}, creative composition, stunning`
+      ];
+      
+      const promises = variations.map(variation => 
+        supabase.functions.invoke("generate-image", {
+          body: { prompt: variation.slice(0, 400), style },
+        })
+      );
+      
+      const results = await Promise.all(promises);
+      const urls: string[] = [];
+      
+      for (const result of results) {
+        if (result.error) {
+          console.error('Image generation error:', result.error);
+        } else {
+          const url = result.data?.image as string | undefined;
+          if (url) urls.push(url);
+        }
       }
-      const url = data?.image as string | undefined;
-      if (!url) throw new Error("No image returned");
-      setImageUrl(url);
+      
+      if (urls.length === 0) throw new Error("No images were generated");
+      setImageUrls(urls);
     } catch (e: any) {
       console.error('Image generation failed:', e);
-      setError(e?.message || "Failed to generate image");
+      setError(e?.message || "Failed to generate images");
     } finally {
       setIsGenerating(false);
     }
@@ -145,21 +163,29 @@ const ImageGenerator = () => {
                 </div>
               )}
 
-              {imageUrl && (
-                <div className="glass-card p-6 rounded-2xl">
-                  <img src={imageUrl} alt={`Generated ${style} image`} className="w-full rounded-lg" loading="lazy" />
-                  <div className="mt-4 flex justify-end">
-                    <Button
-                      variant="secondary"
-                      onClick={() => {
-                        const a = document.createElement("a");
-                        a.href = imageUrl;
-                        a.download = `promptverse-${style}.png`;
-                        a.click();
-                      }}
-                    >
-                      <Download /> Download
-                    </Button>
+              {imageUrls.length > 0 && (
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold">Generated Variations ({imageUrls.length})</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {imageUrls.map((url, index) => (
+                      <div key={index} className="glass-card p-4 rounded-2xl">
+                        <img src={url} alt={`Generated ${style} image variation ${index + 1}`} className="w-full rounded-lg" loading="lazy" />
+                        <div className="mt-3 flex justify-end">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => {
+                              const a = document.createElement("a");
+                              a.href = url;
+                              a.download = `promptverse-${style}-${index + 1}.png`;
+                              a.click();
+                            }}
+                          >
+                            <Download className="w-4 h-4" /> Download
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}

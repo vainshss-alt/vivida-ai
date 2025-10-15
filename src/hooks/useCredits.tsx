@@ -25,7 +25,7 @@ export const useCredits = () => {
         .maybeSingle();
 
       const isPremiumUser = !!subscriptionData;
-      const initialCredits = isPremiumUser ? 60 : 3;
+      const initialCredits = isPremiumUser ? 999999 : 60; // Unlimited for premium, 60 for free users
 
       const { data, error } = await supabase
         .from('user_credits')
@@ -67,6 +67,21 @@ export const useCredits = () => {
       
       // If no user, allow generation without deducting (for now, until auth is implemented)
       if (!user) {
+        return true;
+      }
+
+      // Check if user has active subscription
+      const { data: subscriptionData } = await supabase
+        .from('subscriptions')
+        .select('status')
+        .eq('user_id', user.id)
+        .eq('status', 'active')
+        .maybeSingle();
+
+      const isPremiumUser = !!subscriptionData;
+
+      // Premium users have unlimited credits, no deduction needed
+      if (isPremiumUser) {
         return true;
       }
 

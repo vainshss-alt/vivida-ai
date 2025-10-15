@@ -2,20 +2,23 @@
 // Replace these with your actual AdSense IDs
 
 export const AD_CONFIG = {
-  // AdSense Publisher ID (replace with your actual ID)
-  publisherId: 'ca-pub-XXXXXXXXXXXXXXXX',
+  // AdMob App ID
+  appId: 'ca-app-pub-5373212304930430~9473794901',
   
-  // Ad Unit IDs (replace with your actual ad unit IDs)
+  // AdMob Publisher ID
+  publisherId: 'ca-pub-5373212304930430',
+  
+  // Ad Unit IDs
   adUnits: {
-    homeBanner: 'ca-app-pub-XXXXXXXXXXXXXXXX/1111111111',
-    imageGenBanner: 'ca-app-pub-XXXXXXXXXXXXXXXX/2222222222',
-    videoGenBanner: 'ca-app-pub-XXXXXXXXXXXXXXXX/3333333333',
-    sidebarAd: 'ca-app-pub-XXXXXXXXXXXXXXXX/4444444444',
+    homeBanner: 'ca-app-pub-5373212304930430~9473794901',
+    imageGenBanner: 'ca-app-pub-5373212304930430~9473794901',
+    videoGenBanner: 'ca-app-pub-5373212304930430~9473794901',
+    sidebarAd: 'ca-app-pub-5373212304930430~9473794901',
   },
   
   // Ad Settings
-  enableAds: false, // Set to true when ready to show ads
-  testMode: true, // Set to false in production
+  enableAds: true, // Ads are now enabled
+  testMode: false, // Production mode
 };
 
 // To implement ads:

@@ -19,7 +19,7 @@ export const AD_CONFIG = {
   
   // Ad Settings
   enableAds: true, // Ads are now enabled
-  testMode: false, // Production mode
+  testMode: true, // Test mode enabled for development/validation
 };
 
 // To implement ads:

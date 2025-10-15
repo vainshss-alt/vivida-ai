@@ -24,10 +24,9 @@ const VideoGenerator = () => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const { credits, deductCredit } = useCredits();
+  const [maxDuration, setMaxDuration] = useState<number>(10);
+  const { credits, refreshCredits } = useCredits();
   const { isPremium } = useSubscription('video');
-
-  const durationSec = isPremium ? 20 : 10;
 
   async function createVideoFromImage(imageSrc: string, duration: number) {
     return new Promise<string>(async (resolve, reject) => {
@@ -115,39 +114,38 @@ const VideoGenerator = () => {
     const clean = prompt.trim();
     if (!clean) return;
     
-    // Check if user has subscription or credits (only if not premium)
-    if (!isPremium) {
-      const hasCredits = await deductCredit();
-      if (!hasCredits) {
-        return;
-      }
-    }
-    
     setIsGenerating(true);
     setError(null);
     setVideoUrl(null);
     
     try {
-      console.log('Starting video generation...');
-      // Generate a styled key frame via backend image generator
-      const { data, error } = await supabase.functions.invoke("generate-image", {
+      // Call server-side video generation with validation
+      const { data, error } = await supabase.functions.invoke("generate-video", {
         body: { prompt: clean.slice(0, 400), style },
       });
       
       if (error) {
-        console.error('Image generation error:', error);
-        throw error;
+        if (error.message?.includes('No credits')) {
+          setError('No credits available. Please subscribe to continue.');
+        } else {
+          setError(error.message || 'Failed to generate video');
+        }
+        return;
       }
       
-      const frameUrl = data?.image as string | undefined;
-      if (!frameUrl) throw new Error("No frame returned");
+      if (!data?.image || !data?.maxDuration) {
+        throw new Error("Invalid response from server");
+      }
+
+      // Server validated the subscription and returned the max duration
+      setMaxDuration(data.maxDuration);
+      const frameUrl = data.image;
       
-      console.log('Image generated, creating video...');
-      const url = await createVideoFromImage(frameUrl, durationSec);
-      console.log('Video created successfully');
+      // Create video from the image using server-validated duration
+      const url = await createVideoFromImage(frameUrl, data.maxDuration);
       setVideoUrl(url);
+      await refreshCredits();
     } catch (e: any) {
-      console.error('Video generation failed:', e);
       setError(e?.message || "Failed to generate video");
     } finally {
       setIsGenerating(false);
@@ -198,7 +196,7 @@ const VideoGenerator = () => {
 
             <div className="space-y-6">
               <div className="text-sm text-muted-foreground">
-                Length: <span className="font-medium text-foreground">{durationSec}s</span> {isPremium ? "(Premium)" : "(Free)"}
+                Length: <span className="font-medium text-foreground">{maxDuration}s</span> {isPremium ? "(Premium)" : "(Free)"}
               </div>
 
               <div>
@@ -255,7 +253,7 @@ const VideoGenerator = () => {
                       onClick={() => {
                         const a = document.createElement("a");
                         a.href = videoUrl;
-                        a.download = `promptverse-${style}-${durationSec}s.webm`;
+                        a.download = `promptverse-${style}-${maxDuration}s.webm`;
                         a.click();
                       }}
                     >

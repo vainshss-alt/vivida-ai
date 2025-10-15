@@ -87,46 +87,31 @@ const ImageGenerator = () => {
     setImageUrls([]);
 
     try {
-      // Generate 4 different variations with authentication
-      const variations = [
-        `${prompt.trim()}, high quality, detailed`,
-        `${prompt.trim()}, artistic style, vibrant colors`,
-        `${prompt.trim()}, professional photography, 4k`,
-        `${prompt.trim()}, creative composition, stunning`
-      ];
+      // Generate single image with authentication
+      const { data, error: functionError } = await supabase.functions.invoke('generate-image', {
+        body: { prompt: prompt.trim(), style }
+      });
 
-      const generatedUrls: string[] = [];
-
-      for (const variation of variations) {
-        const { data, error: functionError } = await supabase.functions.invoke('generate-image', {
-          body: { prompt: variation, style }
-        });
-
-        if (functionError) {
-          // Handle specific error cases
-          if (functionError.message.includes('No credits') || functionError.message.includes('credits available')) {
-            setError('No credits available. Please subscribe to continue.');
-            toast.error('No credits available. Please subscribe to continue.');
-            break;
-          }
+      if (functionError) {
+        // Handle specific error cases
+        if (functionError.message.includes('No credits') || functionError.message.includes('credits available')) {
+          setError('No credits available. Please subscribe to continue.');
+          toast.error('No credits available. Please subscribe to continue.');
+        } else {
           throw functionError;
         }
-        
-        if (data?.image) {
-          generatedUrls.push(data.image);
-        }
+        return;
       }
-
-      if (generatedUrls.length === 0) {
-        throw new Error('No images were generated');
+      
+      if (data?.image) {
+        setImageUrls([data.image]);
+        toast.success('Image generated successfully!');
+        await refreshCredits(); // Refresh credits display
+      } else {
+        throw new Error('No image was generated');
       }
-
-      setImageUrls(generatedUrls);
-      toast.success(`Generated ${generatedUrls.length} images successfully!`);
-      await refreshCredits(); // Refresh credits display
     } catch (err: any) {
-      console.error('Generation error:', err);
-      const errorMsg = err.message || 'Failed to generate images';
+      const errorMsg = err.message || 'Failed to generate image';
       setError(errorMsg);
       toast.error(errorMsg);
     } finally {
@@ -219,27 +204,23 @@ const ImageGenerator = () => {
 
               {imageUrls.length > 0 && (
                 <div className="space-y-4">
-                  <h3 className="text-lg font-semibold">Generated Variations ({imageUrls.length})</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {imageUrls.map((url, index) => (
-                      <div key={index} className="glass-card p-4 rounded-2xl">
-                        <img src={url} alt={`Generated ${style} image variation ${index + 1}`} className="w-full rounded-lg" loading="lazy" />
-                        <div className="mt-3 flex justify-end">
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => {
-                              const a = document.createElement("a");
-                              a.href = url;
-                              a.download = `promptverse-${style}-${index + 1}.png`;
-                              a.click();
-                            }}
-                          >
-                            <Download className="w-4 h-4" /> Download
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
+                  <h3 className="text-lg font-semibold">Generated Image</h3>
+                  <div className="glass-card p-4 rounded-2xl">
+                    <img src={imageUrls[0]} alt={`Generated ${style} image`} className="w-full rounded-lg" loading="lazy" />
+                    <div className="mt-3 flex justify-end">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          const a = document.createElement("a");
+                          a.href = imageUrls[0];
+                          a.download = `promptverse-${style}.png`;
+                          a.click();
+                        }}
+                      >
+                        <Download className="w-4 h-4" /> Download
+                      </Button>
+                    </div>
                   </div>
                 </div>
               )}

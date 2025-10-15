@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Sparkles, Image, Video, Mic, Zap, Shield, Infinity, LogOut, User } from "lucide-react";
+import { Sparkles, Image, Video, Mic, Zap, Shield, Infinity, LogOut, User, Box } from "lucide-react";
 import { FeatureCard } from "@/components/FeatureCard";
 import { PricingCard } from "@/components/PricingCard";
 import { Link, useNavigate } from "react-router-dom";
@@ -131,11 +131,11 @@ const Index = () => {
               Powerful <span className="gradient-text">AI Features</span>
             </h2>
             <p className="text-xl text-muted-foreground">
-              Three creative tools, endless possibilities
+              Multiple creative tools, endless possibilities
             </p>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-8">
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
             <FeatureCard
               icon={<Image className="w-8 h-8" />}
               title="Text to Image"
@@ -156,6 +156,13 @@ const Index = () => {
               description="Coming Soon - Convert text to natural, human-like speech"
               gradient="from-accent to-primary"
               link="/text-to-speech"
+            />
+            <FeatureCard
+              icon={<Box className="w-8 h-8" />}
+              title="3D Animation"
+              description="Interactive 3D character with animated movements and controls"
+              gradient="from-primary to-accent"
+              link="/character-animation"
             />
           </div>
         </div>

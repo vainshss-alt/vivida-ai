@@ -1,13 +1,15 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { ArrowLeft, Image, Download, Coins } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { supabase } from "@/integrations/supabase/client";
 import { useCredits } from "@/hooks/useCredits";
 import { useSubscription } from "@/hooks/useSubscription";
+import { toast } from "sonner";
+import { z } from "zod";
 
 const styles = [
   { value: "3d", label: "3D" },
@@ -18,63 +20,115 @@ const styles = [
 
 type Style = typeof styles[number]["value"];
 
+// Input validation schema
+const promptSchema = z.object({
+  prompt: z.string()
+    .trim()
+    .min(1, 'Prompt cannot be empty')
+    .max(400, 'Prompt must be less than 400 characters')
+    .refine(
+      (val) => !val.toLowerCase().includes('ignore previous'),
+      'Invalid prompt content'
+    ),
+  style: z.enum(['3d', '2d', 'realistic', 'cartoon'])
+});
+
 const ImageGenerator = () => {
   const [prompt, setPrompt] = useState("");
   const [style, setStyle] = useState<Style>("realistic");
   const [isGenerating, setIsGenerating] = useState(false);
   const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const { credits, deductCredit } = useCredits();
+  const [user, setUser] = useState<any>(null);
+  const navigate = useNavigate();
+  const { credits, refreshCredits } = useCredits();
   const { isPremium } = useSubscription('image');
 
+  useEffect(() => {
+    // Check authentication status
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!session) {
+        toast.error('Please log in to generate images');
+        navigate('/auth');
+      }
+      setUser(session?.user ?? null);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session) {
+        navigate('/auth');
+      }
+      setUser(session?.user ?? null);
+    });
+
+    return () => subscription.unsubscribe();
+  }, [navigate]);
+
   const handleGenerate = async () => {
-    const clean = prompt.trim();
-    if (!clean) return;
-    
-    // Check if user has subscription or credits (only if not premium)
-    if (!isPremium) {
-      const hasCredits = await deductCredit();
-      if (!hasCredits) {
+    try {
+      // Validate input before making API call
+      promptSchema.parse({ prompt, style });
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        setError(err.errors[0].message);
+        toast.error(err.errors[0].message);
         return;
       }
     }
-    
+
+    if (!user) {
+      toast.error('Please log in to generate images');
+      navigate('/auth');
+      return;
+    }
+
     setIsGenerating(true);
     setError(null);
     setImageUrls([]);
-    
+
     try {
-      // Generate 4 different variations of the image
+      // Generate 4 different variations with authentication
       const variations = [
-        `${clean}, high quality, detailed`,
-        `${clean}, artistic style, vibrant colors`,
-        `${clean}, professional photography, 4k`,
-        `${clean}, creative composition, stunning`
+        `${prompt.trim()}, high quality, detailed`,
+        `${prompt.trim()}, artistic style, vibrant colors`,
+        `${prompt.trim()}, professional photography, 4k`,
+        `${prompt.trim()}, creative composition, stunning`
       ];
-      
-      const promises = variations.map(variation => 
-        supabase.functions.invoke("generate-image", {
-          body: { prompt: variation.slice(0, 400), style },
-        })
-      );
-      
-      const results = await Promise.all(promises);
-      const urls: string[] = [];
-      
-      for (const result of results) {
-        if (result.error) {
-          console.error('Image generation error:', result.error);
-        } else {
-          const url = result.data?.image as string | undefined;
-          if (url) urls.push(url);
+
+      const generatedUrls: string[] = [];
+
+      for (const variation of variations) {
+        const { data, error: functionError } = await supabase.functions.invoke('generate-image', {
+          body: { prompt: variation, style }
+        });
+
+        if (functionError) {
+          // Handle specific error cases
+          if (functionError.message.includes('No credits') || functionError.message.includes('credits available')) {
+            setError('No credits available. Please subscribe to continue.');
+            toast.error('No credits available. Please subscribe to continue.');
+            break;
+          }
+          throw functionError;
+        }
+        
+        if (data?.image) {
+          generatedUrls.push(data.image);
         }
       }
-      
-      if (urls.length === 0) throw new Error("No images were generated");
-      setImageUrls(urls);
-    } catch (e: any) {
-      console.error('Image generation failed:', e);
-      setError(e?.message || "Failed to generate images");
+
+      if (generatedUrls.length === 0) {
+        throw new Error('No images were generated');
+      }
+
+      setImageUrls(generatedUrls);
+      toast.success(`Generated ${generatedUrls.length} images successfully!`);
+      await refreshCredits(); // Refresh credits display
+    } catch (err: any) {
+      console.error('Generation error:', err);
+      const errorMsg = err.message || 'Failed to generate images';
+      setError(errorMsg);
+      toast.error(errorMsg);
     } finally {
       setIsGenerating(false);
     }

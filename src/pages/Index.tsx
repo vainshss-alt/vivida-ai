@@ -1,11 +1,42 @@
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Sparkles, Image, Video, Mic, Zap, Shield, Infinity } from "lucide-react";
+import { Sparkles, Image, Video, Mic, Zap, Shield, Infinity, LogOut, User } from "lucide-react";
 import { FeatureCard } from "@/components/FeatureCard";
 import { PricingCard } from "@/components/PricingCard";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import type { User as SupabaseUser } from "@supabase/supabase-js";
 
 const Index = () => {
+  const [user, setUser] = useState<SupabaseUser | null>(null);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    // Check current session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
+    });
+
+    // Listen for auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const handleLogout = async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      toast.error('Failed to log out');
+    } else {
+      toast.success('Logged out successfully');
+      navigate('/auth');
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gradient-hero">
       {/* Navigation */}
@@ -25,9 +56,22 @@ const Index = () => {
             <Button variant="ghost" className="text-foreground hover:text-primary">
               Pricing
             </Button>
-            <Button className="bg-gradient-primary hover:scale-105 transition-transform glow-primary">
-              Get Started
-            </Button>
+            {user ? (
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2 text-sm">
+                  <User className="w-4 h-4" />
+                  <span>{user.email}</span>
+                </div>
+                <Button onClick={handleLogout} variant="outline" size="sm">
+                  <LogOut className="w-4 h-4 mr-2" />
+                  Logout
+                </Button>
+              </div>
+            ) : (
+              <Button onClick={() => navigate('/auth')} className="bg-gradient-primary hover:scale-105 transition-transform glow-primary">
+                Get Started
+              </Button>
+            )}
           </div>
         </div>
       </nav>

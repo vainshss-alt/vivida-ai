@@ -9,8 +9,8 @@ export const AD_CONFIG = {
   publisherId: 'ca-pub-5373212304930430',
   
   // Ad Unit IDs
-  adUnits: {ca-app-pub-5373212304930430/3751841117
-    
+  adUnits: {
+    banner: 'ca-app-pub-5373212304930430/3751841117',
     homeBanner: 'ca-app-pub-5373212304930430~9473794901',
     imageGenBanner: 'ca-app-pub-5373212304930430~9473794901',
     videoGenBanner: 'ca-app-pub-5373212304930430~9473794901',

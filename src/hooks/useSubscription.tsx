@@ -28,7 +28,6 @@ export const useSubscription = (planType: 'image' | 'video' | 'combo') => {
         setIsPremium(data && data.length > 0);
       }
     } catch (error) {
-      console.error('Error checking subscription:', error);
       setIsPremium(false);
     } finally {
       setLoading(false);

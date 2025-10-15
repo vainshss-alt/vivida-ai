@@ -13,12 +13,9 @@ serve(async (req) => {
   }
 
   try {
-    console.log('Starting video generation request');
-
     // Get JWT from Authorization header
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) {
-      console.error('No authorization header provided');
       return new Response(
         JSON.stringify({ error: 'Authorization required' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -35,14 +32,11 @@ serve(async (req) => {
     // Verify user authentication
     const { data: { user }, error: userError } = await supabase.auth.getUser();
     if (userError || !user) {
-      console.error('Authentication failed:', userError);
       return new Response(
         JSON.stringify({ error: 'Authentication failed' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
-
-    console.log(`Video generation request from user: ${user.id}`);
 
     // Parse request body
     const { prompt, style } = await req.json();
@@ -64,7 +58,6 @@ serve(async (req) => {
       .maybeSingle();
 
     const isPremium = !!subscription;
-    console.log(`User premium status: ${isPremium}`);
 
     // Determine max duration based on server-side subscription check
     const maxDuration = isPremium ? 20 : 10;
@@ -78,7 +71,6 @@ serve(async (req) => {
         .single();
 
       if (!credits || credits.credits < 1) {
-        console.log('User has insufficient credits');
         return new Response(
           JSON.stringify({ error: 'No credits available. Please subscribe to continue.' }),
           { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -92,14 +84,11 @@ serve(async (req) => {
         .eq('user_id', user.id);
 
       if (updateError) {
-        console.error('Failed to deduct credit:', updateError);
         return new Response(
           JSON.stringify({ error: 'Failed to process credit deduction' }),
           { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
-
-      console.log(`Credit deducted. Remaining: ${credits.credits - 1}`);
     }
 
     // Call generate-image function to get the frame
@@ -108,8 +97,6 @@ serve(async (req) => {
     });
 
     if (imageError || !imageData?.image) {
-      console.error('Image generation failed:', imageError);
-      
       // Refund credit if image generation failed and user is not premium
       if (!isPremium) {
         const { data: currentCredits } = await supabase
@@ -132,8 +119,6 @@ serve(async (req) => {
       );
     }
 
-    console.log('Video generation successful');
-
     // Return validated parameters
     return new Response(
       JSON.stringify({ 
@@ -145,7 +130,6 @@ serve(async (req) => {
     );
 
   } catch (error: any) {
-    console.error('Unexpected error:', error);
     return new Response(
       JSON.stringify({ error: error?.message || 'Internal server error' }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

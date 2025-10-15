@@ -46,7 +46,6 @@ serve(async (req) => {
     // Get authenticated user
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) {
-      console.error("Authentication error:", authError);
       return new Response(
         JSON.stringify({ error: "Unauthorized: Invalid authentication" }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -85,7 +84,6 @@ serve(async (req) => {
         .eq("user_id", user.id);
 
       if (deductError) {
-        console.error("Error deducting credit:", deductError);
         return new Response(
           JSON.stringify({ error: "Failed to process credit deduction" }),
           { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -160,7 +158,6 @@ serve(async (req) => {
         );
       }
       const t = await resp.text();
-      console.error("AI gateway error", resp.status, t);
       return new Response(JSON.stringify({ error: "AI gateway error" }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -177,14 +174,10 @@ serve(async (req) => {
       });
     }
 
-    // Log successful generation for audit
-    console.log(`Image generated for user ${user.id}, premium: ${isPremium}`);
-
     return new Response(JSON.stringify({ image: imageUrl }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {
-    console.error("generate-image error:", e);
     return new Response(
       JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }

@@ -34,7 +34,6 @@ export const useCredits = () => {
         .maybeSingle();
 
       if (error) {
-        console.error('Error fetching credits:', error);
         setCredits(initialCredits);
       } else if (!data) {
         // No credits record, create one with appropriate credits based on subscription
@@ -45,7 +44,6 @@ export const useCredits = () => {
           .maybeSingle();
 
         if (insertError) {
-          console.error('Error creating credits:', insertError);
           setCredits(initialCredits);
         } else {
           setCredits(newCredits?.credits ?? initialCredits);
@@ -54,7 +52,6 @@ export const useCredits = () => {
         setCredits(data.credits);
       }
     } catch (error) {
-      console.error('Error in fetchCredits:', error);
       setCredits(3);
     } finally {
       setLoading(false);
@@ -106,14 +103,12 @@ export const useCredits = () => {
         .eq('user_id', user.id);
 
       if (error) {
-        console.error('Error deducting credit:', error);
         return false;
       }
 
       setCredits(currentCredits.credits - 1);
       return true;
     } catch (error) {
-      console.error('Error in deductCredit:', error);
       return true; // Allow generation even if credit check fails
     }
   };

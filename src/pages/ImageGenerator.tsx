@@ -93,13 +93,32 @@ const ImageGenerator = () => {
       });
 
       if (functionError) {
-        // Handle specific error cases
-        if (functionError.message.includes('No credits') || functionError.message.includes('credits available')) {
-          setError('No credits available. Please subscribe to continue.');
-          toast.error('No credits available. Please subscribe to continue.');
-        } else {
-          throw functionError;
+        // Extract error message from response
+        let errorMessage = 'Failed to generate image';
+        
+        if (typeof functionError === 'object' && functionError.message) {
+          errorMessage = functionError.message;
         }
+        
+        // Check if data contains error details
+        if (data && typeof data === 'object' && 'error' in data) {
+          errorMessage = data.error as string;
+        }
+        
+        // Handle specific error cases
+        if (errorMessage.includes('No credits') || errorMessage.includes('credits available')) {
+          errorMessage = 'No credits available. Please subscribe to continue.';
+        } else if (errorMessage.includes('Rate limit')) {
+          errorMessage = 'Rate limit exceeded. Please try again shortly.';
+        } else if (errorMessage.includes('Payment required')) {
+          errorMessage = 'Payment required. Please add credits to continue.';
+        } else if (errorMessage.includes('Unauthorized')) {
+          errorMessage = 'Please log in again to continue.';
+          navigate('/auth');
+        }
+        
+        setError(errorMessage);
+        toast.error(errorMessage);
         return;
       }
       

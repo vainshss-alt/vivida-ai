@@ -30,6 +30,7 @@ serve(async (req) => {
     // Validate authentication
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) {
+      console.error("No authorization header provided");
       return new Response(
         JSON.stringify({ error: "Unauthorized: No authentication provided" }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -46,11 +47,14 @@ serve(async (req) => {
     // Get authenticated user
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) {
+      console.error("Authentication failed:", authError?.message);
       return new Response(
         JSON.stringify({ error: "Unauthorized: Invalid authentication" }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
+
+    console.log("User authenticated:", user.id);
 
     // Check subscription status
     const { data: subscriptionData } = await supabase
@@ -61,6 +65,7 @@ serve(async (req) => {
       .maybeSingle();
 
     const isPremium = !!subscriptionData;
+    console.log("User premium status:", isPremium);
 
     // Check and deduct credits for non-premium users
     if (!isPremium) {
@@ -69,6 +74,8 @@ serve(async (req) => {
         .select("credits")
         .eq("user_id", user.id)
         .maybeSingle();
+
+      console.log("User credits:", creditsData?.credits ?? 0);
 
       if (!creditsData || creditsData.credits <= 0) {
         return new Response(
@@ -84,6 +91,7 @@ serve(async (req) => {
         .eq("user_id", user.id);
 
       if (deductError) {
+        console.error("Failed to deduct credit:", deductError);
         return new Response(
           JSON.stringify({ error: "Failed to process credit deduction" }),
           { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -92,7 +100,10 @@ serve(async (req) => {
     }
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
+    if (!LOVABLE_API_KEY) {
+      console.error("LOVABLE_API_KEY not configured");
+      throw new Error("LOVABLE_API_KEY is not configured");
+    }
 
     const { prompt, style } = await req.json();
 
@@ -128,6 +139,8 @@ serve(async (req) => {
     }
 
     const userText = `Create one square image based on this description. Style: ${styleText}. Description: ${cleanPrompt}.`;
+    
+    console.log("Calling Lovable AI with prompt:", cleanPrompt.substring(0, 50) + "...");
 
     const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -145,6 +158,7 @@ serve(async (req) => {
     });
 
     if (!resp.ok) {
+      console.error("AI gateway error:", resp.status, await resp.text());
       if (resp.status === 429) {
         return new Response(JSON.stringify({ error: "Rate limit exceeded. Please try again shortly." }), {
           status: 429,
@@ -157,7 +171,6 @@ serve(async (req) => {
           { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
-      const t = await resp.text();
       return new Response(JSON.stringify({ error: "AI gateway error" }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -168,16 +181,19 @@ serve(async (req) => {
     const imageUrl: string | undefined = data?.choices?.[0]?.message?.images?.[0]?.image_url?.url;
 
     if (!imageUrl) {
+      console.error("No image URL in response");
       return new Response(JSON.stringify({ error: "No image returned" }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
+    console.log("Image generated successfully");
     return new Response(JSON.stringify({ image: imageUrl }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {
+    console.error("Error in generate-image function:", e);
     return new Response(
       JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
